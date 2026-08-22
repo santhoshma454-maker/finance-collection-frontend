@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+@layer components {
+  .card {
+    @apply bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5;
+  }
+  .btn-primary {
+    @apply bg-brand-blue-600 hover:bg-brand-blue-700 text-white font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-secondary {
+    @apply bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-medium px-4 py-2 rounded-lg transition-colors;
+  }
+  .btn-success {
+    @apply bg-brand-green-600 hover:bg-brand-green-700 text-white font-medium px-4 py-2 rounded-lg transition-colors;
+  }
+  .btn-danger {
+    @apply bg-red-500 hover:bg-red-600 text-white font-medium px-3 py-1.5 rounded-lg text-sm transition-colors;
+  }
+  .input-field {
+    @apply w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-500;
+  }
+  .label-text {
+    @apply block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1;
+  }
+  .badge-active {
+    @apply bg-brand-green-100 text-brand-green-700 text-xs font-semibold px-2 py-1 rounded-full;
+  }
+  .badge-inactive {
+    @apply bg-gray-200 text-gray-600 text-xs font-semibold px-2 py-1 rounded-full;
+  }
+  .badge-paid {
+    @apply bg-brand-green-100 text-brand-green-700 text-xs font-semibold px-2 py-1 rounded-full;
+  }
+  .badge-pending {
+    @apply bg-amber-100 text-amber-700 text-xs font-semibold px-2 py-1 rounded-full;
+  }
+}
+
+/* ==========================================================
+   Receipt print isolation
+   When body has the "printing-receipt" class, everything is
+   hidden except the element with class "receipt-print-area",
+   which is expanded to fill the printed page. This lets us
+   print just the receipt via window.print() without opening
+   a new window/tab, and it works the same way on mobile.
+   ========================================================== */
+@media print {
+  body.printing-receipt * {
+    visibility: hidden;
+  }
+  body.printing-receipt .receipt-print-area,
+  body.printing-receipt .receipt-print-area * {
+    visibility: visible;
+  }
+  body.printing-receipt .receipt-print-area {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+}
