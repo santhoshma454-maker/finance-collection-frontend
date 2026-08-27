@@ -71,7 +71,7 @@ export default function Login() {
           </button>
 
           <p className="text-xs text-gray-400 text-center pt-2">
-            <span className="font-mono"></span>
+            Default admin: <span className="font-mono">admin / admin123</span> (change after first login)
           </p>
         </form>
       </div>

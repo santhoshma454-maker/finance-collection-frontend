@@ -17,7 +17,7 @@ export default function Payments() {
   const [successMsg, setSuccessMsg] = useState('');
 
   const [payTarget, setPayTarget] = useState(null); // pending member being marked as paid
-  const [payForm, setPayForm] = useState({ paymentDate: new Date().toISOString().slice(0, 10), paymentMode: 'CASH', amount: 500 });
+  const [payForm, setPayForm] = useState({ paymentDate: new Date().toISOString().slice(0, 10), paymentMode: 'CASH', amount: 500, transactionReference: '' });
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -47,6 +47,7 @@ export default function Payments() {
       paymentDate: new Date().toISOString().slice(0, 10),
       paymentMode: 'CASH',
       amount: member.monthlyAmount || 500,
+      transactionReference: '',
     });
   };
 
@@ -62,6 +63,7 @@ export default function Payments() {
         amount: Number(payForm.amount),
         paymentDate: payForm.paymentDate,
         paymentMode: payForm.paymentMode,
+        transactionReference: payForm.paymentMode !== 'CASH' ? payForm.transactionReference : null,
       });
       setSuccessMsg(`Payment recorded for ${payTarget.name}`);
       setPayTarget(null);
@@ -197,6 +199,14 @@ export default function Payments() {
                   <option value="BANK">Bank Transfer</option>
                 </select>
               </div>
+              {payForm.paymentMode !== 'CASH' && (
+                <div>
+                  <label className="label-text">Transaction / Reference Number</label>
+                  <input className="input-field" value={payForm.transactionReference}
+                    onChange={(e) => setPayForm((f) => ({ ...f, transactionReference: e.target.value }))}
+                    placeholder={payForm.paymentMode === 'UPI' ? 'e.g. UPI transaction ID' : 'e.g. Bank UTR / reference number'} />
+                </div>
+              )}
               <div className="flex justify-end gap-3 pt-2">
                 <button type="button" onClick={() => setPayTarget(null)} className="btn-secondary">Cancel</button>
                 <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Saving...' : 'Confirm Payment'}</button>

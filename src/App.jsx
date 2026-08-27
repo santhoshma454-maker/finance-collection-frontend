@@ -11,6 +11,7 @@ import Payments from './pages/Payments';
 import Loans from './pages/Loans';
 import Reports from './pages/Reports';
 import LoanUpdate from './pages/LoanUpdate';
+import ExistingLoanMember from './pages/ExistingLoanMember';
 import PaymentCollection from './pages/PaymentCollection';
 import MemberSummary from './pages/MemberSummary';
 import ReceiptHistory from './pages/ReceiptHistory';
@@ -49,6 +50,12 @@ function AppRoutes() {
       <Route path="/loan-update" element={
         <ProtectedRoute>
           <DashboardLayout><LoanUpdate /></DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/existing-loan-member" element={
+        <ProtectedRoute>
+          <DashboardLayout><ExistingLoanMember /></DashboardLayout>
         </ProtectedRoute>
       } />
 

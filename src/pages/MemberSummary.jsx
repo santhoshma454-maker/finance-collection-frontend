@@ -317,6 +317,7 @@ function ContributionModal({ summary, onClose, onDone }) {
   const [amount, setAmount] = useState(summary.monthlyAmount);
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [mode, setMode] = useState('CASH');
+  const [transactionReference, setTransactionReference] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -331,6 +332,7 @@ function ContributionModal({ summary, onClose, onDone }) {
         amount: Number(amount),
         paymentDate: date,
         paymentMode: mode,
+        transactionReference: mode !== 'CASH' ? transactionReference : null,
       });
       onDone(res.receiptNumber);
     } catch (err) {
@@ -362,6 +364,13 @@ function ContributionModal({ summary, onClose, onDone }) {
               <option value="BANK">Bank Transfer</option>
             </select>
           </div>
+          {mode !== 'CASH' && (
+            <div>
+              <label className="label-text">Transaction / Reference Number</label>
+              <input className="input-field" value={transactionReference} onChange={(e) => setTransactionReference(e.target.value)}
+                placeholder={mode === 'UPI' ? 'e.g. UPI transaction ID' : 'e.g. Bank UTR / reference number'} />
+            </div>
+          )}
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
             <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Saving...' : 'Confirm'}</button>
@@ -376,6 +385,7 @@ function EmiModal({ emi, onClose, onDone }) {
   const [amount, setAmount] = useState(emi.amount);
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [mode, setMode] = useState('CASH');
+  const [transactionReference, setTransactionReference] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -388,6 +398,7 @@ function EmiModal({ emi, onClose, onDone }) {
         paymentDate: date,
         paymentMode: mode,
         amount: Number(amount) !== emi.amount ? Number(amount) : undefined,
+        transactionReference: mode !== 'CASH' ? transactionReference : null,
       });
       onDone(res.receiptNumber);
     } catch (err) {
@@ -419,6 +430,13 @@ function EmiModal({ emi, onClose, onDone }) {
               <option value="BANK">Bank Transfer</option>
             </select>
           </div>
+          {mode !== 'CASH' && (
+            <div>
+              <label className="label-text">Transaction / Reference Number</label>
+              <input className="input-field" value={transactionReference} onChange={(e) => setTransactionReference(e.target.value)}
+                placeholder={mode === 'UPI' ? 'e.g. UPI transaction ID' : 'e.g. Bank UTR / reference number'} />
+            </div>
+          )}
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
             <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Saving...' : 'Confirm'}</button>
@@ -435,6 +453,7 @@ function PenaltyModal({ summary, onClose, onDone }) {
   const [remarks, setRemarks] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [mode, setMode] = useState('CASH');
+  const [transactionReference, setTransactionReference] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -450,6 +469,7 @@ function PenaltyModal({ summary, onClose, onDone }) {
         penaltyAmount: Number(amount),
         penaltyReason: reason,
         penaltyRemarks: remarks,
+        transactionReference: mode !== 'CASH' ? transactionReference : null,
       });
       onDone(res.receiptNumber);
     } catch (err) {
@@ -489,6 +509,13 @@ function PenaltyModal({ summary, onClose, onDone }) {
               <option value="BANK">Bank Transfer</option>
             </select>
           </div>
+          {mode !== 'CASH' && (
+            <div>
+              <label className="label-text">Transaction / Reference Number</label>
+              <input className="input-field" value={transactionReference} onChange={(e) => setTransactionReference(e.target.value)}
+                placeholder={mode === 'UPI' ? 'e.g. UPI transaction ID' : 'e.g. Bank UTR / reference number'} />
+            </div>
+          )}
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
             <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Saving...' : 'Confirm'}</button>

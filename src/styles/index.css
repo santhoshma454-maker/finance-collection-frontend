@@ -75,3 +75,17 @@ body {
     margin: 12mm;
   }
 }
+
+/* Compact/thermal receipt printing: narrows the printed content to 80mm so it reads
+   correctly on a thermal roll printer. Note: CSS's @page "size" cannot be
+   conditionally scoped by a body class - browsers apply whichever @page rule is
+   declared, so true paper-size switching isn't reliably controllable from here. For
+   an actual thermal/receipt printer, select the correct paper size in the browser's
+   print dialog (or the printer driver); this rule ensures the receipt's content and
+   text sizing look correct at that narrower width either way. */
+@media print {
+  body.printing-receipt-thermal .receipt-print-area {
+    width: 80mm;
+    margin: 0 auto;
+  }
+}

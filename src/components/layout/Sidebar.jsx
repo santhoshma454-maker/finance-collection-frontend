@@ -7,6 +7,7 @@ const navItems = [
   { to: '/payments', icon: 'payments', label: 'Monthly Payments' },
   { to: '/loans', icon: 'account_balance', label: 'Loan Management' },
   { to: '/loan-update', icon: 'edit_note', label: 'Loan Update' },
+  { to: '/existing-loan-member', icon: 'history_edu', label: 'Existing Loan Member' },
   { to: '/payment-collection', icon: 'point_of_sale', label: 'Payment Collection' },
   { to: '/receipt-history', icon: 'receipt_long', label: 'Receipt History' },
   { to: '/member-summary', icon: 'summarize', label: 'Member Summary' },

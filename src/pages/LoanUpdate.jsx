@@ -1,7 +1,9 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import MemberSearchBar from '../components/common/MemberSearchBar';
 import { getLoans, getEmiSchedule, updatePendingAmount, closeLoan, downloadLoanStatement } from '../api/loanApi';
 import { payEmi } from '../api/emiApi';
+import { getMember } from '../api/memberApi';
 
 const statusBadge = {
   PAID: 'badge-paid',
@@ -10,6 +12,7 @@ const statusBadge = {
 };
 
 export default function LoanUpdate() {
+  const [searchParams] = useSearchParams();
   const [member, setMember] = useState(null);
   const [loans, setLoans] = useState([]);
   const [selectedLoan, setSelectedLoan] = useState(null);
@@ -23,7 +26,7 @@ export default function LoanUpdate() {
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [closeReason, setCloseReason] = useState('');
   const [payTarget, setPayTarget] = useState(null);
-  const [payForm, setPayForm] = useState({ paymentDate: new Date().toISOString().slice(0, 10), paymentMode: 'CASH', amount: '' });
+  const [payForm, setPayForm] = useState({ paymentDate: new Date().toISOString().slice(0, 10), paymentMode: 'CASH', amount: '', transactionReference: '' });
   const [showHistory, setShowHistory] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -47,11 +50,20 @@ export default function LoanUpdate() {
     }
   }, []);
 
-  const handleSelectMember = (m) => {
+  const handleSelectMember = useCallback((m) => {
     setMember(m);
     setSuccessMsg('');
     loadLoans(m.id);
-  };
+  }, [loadLoans]);
+
+  // Pre-select a member when arriving from another page via ?memberId=
+  useEffect(() => {
+    const memberId = searchParams.get('memberId');
+    if (memberId) {
+      getMember(memberId).then(handleSelectMember).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSelectLoan = async (loan) => {
     setSelectedLoan(loan);
@@ -102,7 +114,7 @@ export default function LoanUpdate() {
 
   const openPayModal = (installment) => {
     setPayTarget(installment);
-    setPayForm({ paymentDate: new Date().toISOString().slice(0, 10), paymentMode: 'CASH', amount: installment.amount });
+    setPayForm({ paymentDate: new Date().toISOString().slice(0, 10), paymentMode: 'CASH', amount: installment.amount, transactionReference: '' });
   };
 
   const handlePayEmi = async (e) => {
@@ -114,6 +126,7 @@ export default function LoanUpdate() {
         paymentDate: payForm.paymentDate,
         paymentMode: payForm.paymentMode,
         amount: Number(payForm.amount) !== payTarget.amount ? Number(payForm.amount) : undefined,
+        transactionReference: payForm.paymentMode !== 'CASH' ? payForm.transactionReference : null,
       });
       setPayTarget(null);
       setSuccessMsg('EMI payment recorded.');
@@ -330,6 +343,14 @@ export default function LoanUpdate() {
                   <option value="BANK">Bank Transfer</option>
                 </select>
               </div>
+              {payForm.paymentMode !== 'CASH' && (
+                <div>
+                  <label className="label-text">Transaction / Reference Number</label>
+                  <input className="input-field" value={payForm.transactionReference}
+                    onChange={(e) => setPayForm((f) => ({ ...f, transactionReference: e.target.value }))}
+                    placeholder={payForm.paymentMode === 'UPI' ? 'e.g. UPI transaction ID' : 'e.g. Bank UTR / reference number'} />
+                </div>
+              )}
               <div className="flex justify-end gap-3 pt-2">
                 <button type="button" onClick={() => setPayTarget(null)} className="btn-secondary">Cancel</button>
                 <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Saving...' : 'Confirm Payment'}</button>

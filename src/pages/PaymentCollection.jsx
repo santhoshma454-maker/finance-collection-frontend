@@ -31,6 +31,7 @@ export default function PaymentCollection() {
   const [remarks, setRemarks] = useState('');
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));
   const [paymentMode, setPaymentMode] = useState('CASH');
+  const [transactionReference, setTransactionReference] = useState('');
 
   const resetForm = () => {
     setCollectContribution(false);
@@ -42,6 +43,7 @@ export default function PaymentCollection() {
     setOtherCharges('');
     setOtherChargesDescription('');
     setRemarks('');
+    setTransactionReference('');
   };
 
   const handleSelectMember = async (m) => {
@@ -109,6 +111,7 @@ export default function PaymentCollection() {
         otherCharges: otherChargesToCollect > 0 ? otherChargesToCollect : null,
         otherChargesDescription,
         remarks,
+        transactionReference: paymentMode !== 'CASH' ? transactionReference : null,
       });
       setSuccessResult(res);
       resetForm();
@@ -278,6 +281,13 @@ export default function PaymentCollection() {
                   <option value="BANK">Bank Transfer</option>
                 </select>
               </div>
+              {paymentMode !== 'CASH' && (
+                <div className="sm:col-span-2">
+                  <label className="label-text">Transaction / Reference Number</label>
+                  <input className="input-field" value={transactionReference} onChange={(e) => setTransactionReference(e.target.value)}
+                    placeholder={paymentMode === 'UPI' ? 'e.g. UPI transaction ID' : 'e.g. Bank UTR / reference number'} />
+                </div>
+              )}
             </div>
 
             <div className="bg-brand-blue-50 dark:bg-brand-blue-900/10 border border-brand-blue-100 dark:border-brand-blue-900/30 rounded-lg p-4 space-y-1 text-sm">

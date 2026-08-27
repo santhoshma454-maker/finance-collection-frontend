@@ -9,6 +9,9 @@ export const getLoan = (id) =>
 export const createLoan = (payload) =>
   axiosInstance.post('/loans', payload).then((res) => res.data);
 
+export const createExistingLoan = (payload) =>
+  axiosInstance.post('/loans/existing', payload).then((res) => res.data);
+
 export const getEmiSchedule = (loanId) =>
   axiosInstance.get(`/loans/${loanId}/emis`).then((res) => res.data);
 
