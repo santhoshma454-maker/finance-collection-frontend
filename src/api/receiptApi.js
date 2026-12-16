@@ -1,7 +1,26 @@
 import axiosInstance from './axiosInstance';
 
-const fetchReceiptBlob = (type, id) =>
-  axiosInstance.get(`/receipts/${type}/${id}`, { responseType: 'blob' }).then((res) => res.data);
+// Error bodies of a blob request arrive as a Blob - read the server's message out of it
+export const blobErrorMessage = async (err, fallback) => {
+  try {
+    const data = err?.response?.data;
+    if (data instanceof Blob) {
+      const json = JSON.parse(await data.text());
+      if (json?.message) return json.message;
+    }
+    if (data?.message) return data.message;
+  } catch { /* fall through */ }
+  return fallback;
+};
+
+const fetchReceiptBlob = async (type, id) => {
+  try {
+    const res = await axiosInstance.get(`/receipts/${type}/${id}`, { responseType: 'blob' });
+    return res.data;
+  } catch (err) {
+    throw new Error(await blobErrorMessage(err, 'Receipt could not be generated.'));
+  }
+};
 
 export const viewReceipt = async (type, id) => {
   const blob = await fetchReceiptBlob(type, id);

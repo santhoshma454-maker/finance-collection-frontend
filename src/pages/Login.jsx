@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import LanguageSwitcher from '../i18n/LanguageSwitcher';
 
 export default function Login() {
   const { login, loading, error } = useAuth();
@@ -11,12 +12,14 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const ok = await login(username, password);
-    if (ok) navigate('/dashboard');
+    const res = await login(username, password);
+    if (!res.ok) return;
+    navigate(res.autoSelected ? '/dashboard' : '/select-organization');
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-green-50 via-white to-brand-blue-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-900 p-4">
+      <div className="fixed top-4 right-4 z-50"><LanguageSwitcher /></div>
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-8">
           <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-green-500 to-brand-blue-600 flex items-center justify-center mb-3 shadow-lg">

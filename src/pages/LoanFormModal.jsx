@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { getMembers } from '../api/memberApi';
+import SuretyPicker from '../components/common/SuretyPicker';
 
 const emptyForm = {
   memberId: '',
@@ -8,7 +9,11 @@ const emptyForm = {
   interestRate: 1,
   emiStartDate: new Date().toISOString().slice(0, 10),
   numberOfInstallments: 10,
+  suretyMemberId: null,
 };
+
+export const ACTIVE_LOAN_MESSAGE =
+  'This member already has an active loan. A new loan can only be disbursed after the existing loan is fully cleared.';
 
 export default function LoanFormModal({ onClose, onSave }) {
   const [members, setMembers] = useState([]);
@@ -37,8 +42,12 @@ export default function LoanFormModal({ onClose, onSave }) {
     return { totalInterest, totalPayable, emiAmount };
   }, [form.loanAmount, form.interestRate, form.numberOfInstallments]);
 
+  const selectedMember = members.find((m) => String(m.id) === String(form.memberId));
+  const memberBlocked = !!selectedMember?.hasActiveLoan;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (memberBlocked) { setError(ACTIVE_LOAN_MESSAGE); return; }
     setSaving(true);
     setError('');
     try {
@@ -49,6 +58,7 @@ export default function LoanFormModal({ onClose, onSave }) {
         interestRate: Number(form.interestRate),
         emiStartDate: form.emiStartDate,
         numberOfInstallments: Number(form.numberOfInstallments),
+        suretyMemberId: form.suretyMemberId || null,
       });
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create loan');
@@ -75,10 +85,17 @@ export default function LoanFormModal({ onClose, onSave }) {
             <select className="input-field" value={form.memberId} onChange={handleChange('memberId')} required>
               <option value="">Select an active member...</option>
               {members.map((m) => (
-                <option key={m.id} value={m.id}>{m.name} ({m.memberCode})</option>
+                <option key={m.id} value={m.id}>{m.name} ({m.memberCode}){m.hasActiveLoan ? ' - Active loan' : ''}</option>
               ))}
             </select>
+            {memberBlocked && <p className="text-xs text-red-600 mt-1">{ACTIVE_LOAN_MESSAGE}</p>}
           </div>
+
+          <SuretyPicker
+            value={form.suretyMemberId}
+            borrowerId={form.memberId ? Number(form.memberId) : null}
+            onChange={(id) => setForm((f) => ({ ...f, suretyMemberId: id }))}
+          />
 
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -117,7 +134,7 @@ export default function LoanFormModal({ onClose, onSave }) {
 
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Creating...' : 'Create Loan'}</button>
+            <button type="submit" disabled={saving || memberBlocked} className="btn-primary disabled:opacity-50">{saving ? 'Creating...' : 'Create Loan'}</button>
           </div>
         </form>
       </div>

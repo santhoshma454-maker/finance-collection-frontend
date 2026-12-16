@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { getPaidMembers, getPendingMembers, getMonthlySummary, markPayment } from '../api/paymentApi';
+import { getPaidMembers, getPendingMembers, getMonthlySummary } from '../api/paymentApi';
 import ReceiptButtons from '../components/common/ReceiptButtons';
 
 function currentMonthStr() {
@@ -14,11 +14,6 @@ export default function Payments() {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
-
-  const [payTarget, setPayTarget] = useState(null); // pending member being marked as paid
-  const [payForm, setPayForm] = useState({ paymentDate: new Date().toISOString().slice(0, 10), paymentMode: 'CASH', amount: 500, transactionReference: '' });
-  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,41 +36,6 @@ export default function Payments() {
 
   useEffect(() => { load(); }, [load]);
 
-  const openPayModal = (member) => {
-    setPayTarget(member);
-    setPayForm({
-      paymentDate: new Date().toISOString().slice(0, 10),
-      paymentMode: 'CASH',
-      amount: member.monthlyAmount || 500,
-      transactionReference: '',
-    });
-  };
-
-  const handleMarkPayment = async (e) => {
-    e.preventDefault();
-    if (!payTarget) return;
-    setSaving(true);
-    setError('');
-    try {
-      await markPayment({
-        memberId: payTarget.memberId,
-        paymentMonth: month,
-        amount: Number(payForm.amount),
-        paymentDate: payForm.paymentDate,
-        paymentMode: payForm.paymentMode,
-        transactionReference: payForm.paymentMode !== 'CASH' ? payForm.transactionReference : null,
-      });
-      setSuccessMsg(`Payment recorded for ${payTarget.name}`);
-      setPayTarget(null);
-      load();
-      setTimeout(() => setSuccessMsg(''), 3000);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to record payment');
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -92,7 +52,6 @@ export default function Payments() {
       </div>
 
       {error && <div className="card text-red-600 text-sm">{error}</div>}
-      {successMsg && <div className="card bg-brand-green-50 border-brand-green-100 text-brand-green-700 text-sm">{successMsg}</div>}
 
       {summary && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -134,9 +93,6 @@ export default function Payments() {
                     <p className="text-sm font-medium text-gray-800 dark:text-white">{m.name}</p>
                     <p className="text-xs text-gray-400">{m.memberCode} &middot; {m.mobileNumber}</p>
                   </div>
-                  <button onClick={() => openPayModal(m)} className="btn-success text-xs px-3 py-1.5">
-                    Mark Paid
-                  </button>
                 </div>
               ))}
             </div>
@@ -174,47 +130,6 @@ export default function Payments() {
           )}
         </div>
       </div>
-
-      {payTarget && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-sm p-5">
-            <h2 className="font-semibold text-gray-800 dark:text-white mb-4">Record Payment - {payTarget.name}</h2>
-            <form onSubmit={handleMarkPayment} className="space-y-4">
-              <div>
-                <label className="label-text">Amount (₹)</label>
-                <input type="number" className="input-field" value={payForm.amount}
-                  onChange={(e) => setPayForm((f) => ({ ...f, amount: e.target.value }))} required min={1} step="0.01" />
-              </div>
-              <div>
-                <label className="label-text">Payment Date</label>
-                <input type="date" className="input-field" value={payForm.paymentDate}
-                  onChange={(e) => setPayForm((f) => ({ ...f, paymentDate: e.target.value }))} required />
-              </div>
-              <div>
-                <label className="label-text">Payment Mode</label>
-                <select className="input-field" value={payForm.paymentMode}
-                  onChange={(e) => setPayForm((f) => ({ ...f, paymentMode: e.target.value }))}>
-                  <option value="CASH">Cash</option>
-                  <option value="UPI">UPI</option>
-                  <option value="BANK">Bank Transfer</option>
-                </select>
-              </div>
-              {payForm.paymentMode !== 'CASH' && (
-                <div>
-                  <label className="label-text">Transaction / Reference Number</label>
-                  <input className="input-field" value={payForm.transactionReference}
-                    onChange={(e) => setPayForm((f) => ({ ...f, transactionReference: e.target.value }))}
-                    placeholder={payForm.paymentMode === 'UPI' ? 'e.g. UPI transaction ID' : 'e.g. Bank UTR / reference number'} />
-                </div>
-              )}
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setPayTarget(null)} className="btn-secondary">Cancel</button>
-                <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Saving...' : 'Confirm Payment'}</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

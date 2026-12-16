@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import ReceiptView from './ReceiptView';
-import { getReceiptView, downloadReceiptByNumber } from '../../api/receiptApi';
+import { getReceiptView } from '../../api/receiptApi';
+import { downloadReceiptSmart } from '../../utils/receiptActions';
 
 /**
  * Toggles the print-isolation body class, prints, then cleans up afterward.
@@ -49,7 +50,7 @@ export default function ReceiptViewModal({ receiptNumber, data: initialData, onC
   const handleDownload = async () => {
     setDownloading(true);
     try {
-      await downloadReceiptByNumber(data?.receiptNumber || receiptNumber);
+      await downloadReceiptSmart(data?.receiptNumber || receiptNumber);
     } finally {
       setDownloading(false);
     }

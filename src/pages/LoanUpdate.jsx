@@ -1,8 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import MemberSearchBar from '../components/common/MemberSearchBar';
-import { getLoans, getEmiSchedule, updatePendingAmount, closeLoan, downloadLoanStatement } from '../api/loanApi';
-import { payEmi } from '../api/emiApi';
+import { getLoans, getEmiSchedule, updatePendingAmount, closeLoan, downloadLoanStatement, getLoanAdjustments } from '../api/loanApi';
 import { getMember } from '../api/memberApi';
 
 const statusBadge = {
@@ -25,23 +24,25 @@ export default function LoanUpdate() {
   const [pendingForm, setPendingForm] = useState({ amount: '', reason: '' });
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [closeReason, setCloseReason] = useState('');
-  const [payTarget, setPayTarget] = useState(null);
-  const [payForm, setPayForm] = useState({ paymentDate: new Date().toISOString().slice(0, 10), paymentMode: 'CASH', amount: '', transactionReference: '' });
+  const [adjustments, setAdjustments] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const loadLoans = useCallback(async (memberId) => {
+  const loadLoans = useCallback(async (memberId, keepLoanId) => {
     setLoading(true);
     setError('');
     try {
       const data = await getLoans(memberId);
       setLoans(data);
-      setSelectedLoan(data.length > 0 ? data[0] : null);
-      if (data.length > 0) {
-        const sched = await getEmiSchedule(data[0].id);
+      const chosen = data.find((l) => l.id === keepLoanId) || data[0] || null;
+      setSelectedLoan(chosen);
+      if (chosen) {
+        const [sched, adj] = await Promise.all([getEmiSchedule(chosen.id), getLoanAdjustments(chosen.id)]);
         setSchedule(sched);
+        setAdjustments(adj);
       } else {
         setSchedule([]);
+        setAdjustments([]);
       }
     } catch {
       setError('Failed to load loan data.');
@@ -67,12 +68,13 @@ export default function LoanUpdate() {
 
   const handleSelectLoan = async (loan) => {
     setSelectedLoan(loan);
-    const sched = await getEmiSchedule(loan.id);
+    const [sched, adj] = await Promise.all([getEmiSchedule(loan.id), getLoanAdjustments(loan.id)]);
     setSchedule(sched);
+    setAdjustments(adj);
   };
 
   const refresh = async () => {
-    if (member) await loadLoans(member.id);
+    if (member) await loadLoans(member.id, selectedLoan?.id);
   };
 
   const openPendingModal = () => {
@@ -85,10 +87,11 @@ export default function LoanUpdate() {
     setSaving(true);
     setError('');
     try {
-      await updatePendingAmount(selectedLoan.id, Number(pendingForm.amount), pendingForm.reason);
+      const updated = await updatePendingAmount(selectedLoan.id, Number(pendingForm.amount), pendingForm.reason);
       setShowPendingModal(false);
-      setSuccessMsg('Pending loan amount updated.');
-      refresh();
+      setSuccessMsg(`Pending loan amount updated. Remaining EMIs: ${updated.remainingEmis}`
+        + (updated.nextEmiDueDate ? `, next EMI due ${updated.nextEmiDueDate}.` : '.'));
+      await refresh();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update pending amount');
     } finally {
@@ -111,34 +114,6 @@ export default function LoanUpdate() {
       setSaving(false);
     }
   };
-
-  const openPayModal = (installment) => {
-    setPayTarget(installment);
-    setPayForm({ paymentDate: new Date().toISOString().slice(0, 10), paymentMode: 'CASH', amount: installment.amount, transactionReference: '' });
-  };
-
-  const handlePayEmi = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    setError('');
-    try {
-      await payEmi(payTarget.id, {
-        paymentDate: payForm.paymentDate,
-        paymentMode: payForm.paymentMode,
-        amount: Number(payForm.amount) !== payTarget.amount ? Number(payForm.amount) : undefined,
-        transactionReference: payForm.paymentMode !== 'CASH' ? payForm.transactionReference : null,
-      });
-      setPayTarget(null);
-      setSuccessMsg('EMI payment recorded.');
-      refresh();
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to record EMI payment');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const nextPendingInstallment = schedule.find((e) => e.status !== 'PAID');
 
   return (
     <div className="space-y-6">
@@ -215,11 +190,6 @@ export default function LoanUpdate() {
             </div>
 
             <div className="flex flex-wrap gap-3 mt-6">
-              {nextPendingInstallment && selectedLoan.status === 'ACTIVE' && (
-                <button onClick={() => openPayModal(nextPendingInstallment)} className="btn-success flex items-center gap-2 text-sm">
-                  <span className="material-icons text-lg">payments</span> Update EMI Payment
-                </button>
-              )}
               {selectedLoan.status === 'ACTIVE' && (
                 <button onClick={openPendingModal} className="btn-secondary flex items-center gap-2 text-sm">
                   <span className="material-icons text-lg">edit</span> Update Pending Amount
@@ -246,6 +216,7 @@ export default function LoanUpdate() {
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-300 text-xs">
                     <tr>
+                      <th className="text-left px-3 py-2">Type</th>
                       <th className="text-left px-3 py-2">#</th>
                       <th className="text-left px-3 py-2">Due Date</th>
                       <th className="text-left px-3 py-2">Amount</th>
@@ -256,13 +227,34 @@ export default function LoanUpdate() {
                   </thead>
                   <tbody>
                     {schedule.map((e) => (
-                      <tr key={e.id} className="border-t border-gray-100 dark:border-gray-700">
+                      <tr key={`emi-${e.id}`} className="border-t border-gray-100 dark:border-gray-700">
+                        <td className="px-3 py-2"><span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">EMI PAYMENT</span></td>
                         <td className="px-3 py-2 text-gray-500">{e.installmentNumber}</td>
                         <td className="px-3 py-2 text-gray-700 dark:text-gray-200">{e.dueDate}</td>
                         <td className="px-3 py-2 text-gray-700 dark:text-gray-200">₹{e.amount}</td>
                         <td className="px-3 py-2"><span className={statusBadge[e.status]}>{e.status}</span></td>
                         <td className="px-3 py-2 text-gray-700 dark:text-gray-200">{e.paidDate || '-'}</td>
                         <td className="px-3 py-2 text-[10px] text-gray-400 font-mono">{e.receiptNumber || '-'}</td>
+                      </tr>
+                    ))}
+                    {adjustments.map((a) => (
+                      <tr key={`adj-${a.id}`} className="border-t border-amber-100 dark:border-gray-700 bg-amber-50/60 dark:bg-amber-900/10 align-top">
+                        <td className="px-3 py-2"><span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">LOAN AMOUNT ADJUSTMENT</span></td>
+                        <td className="px-3 py-2 text-[10px] text-gray-500 font-mono">{a.transactionId}</td>
+                        <td className="px-3 py-2 text-gray-700 dark:text-gray-200 whitespace-nowrap">{new Date(a.adjustedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+                        <td className="px-3 py-2 text-gray-700 dark:text-gray-200 whitespace-nowrap">
+                          ₹{a.previousAmount.toLocaleString('en-IN')} → ₹{a.updatedAmount.toLocaleString('en-IN')}
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className={`text-xs font-semibold ${a.difference >= 0 ? 'text-red-600' : 'text-brand-green-600'}`}>
+                            {a.difference >= 0 ? '+' : '-'}₹{Math.abs(a.difference).toLocaleString('en-IN')}
+                          </span>
+                          <span className="block text-[10px] text-gray-400">EMIs left {a.previousRemainingEmis} → {a.newRemainingEmis}</span>
+                        </td>
+                        <td className="px-3 py-2 text-xs text-gray-600 dark:text-gray-300" colSpan={2}>
+                          By {a.updatedBy || '-'}{a.remarks ? ` · ${a.remarks}` : ''}
+                          <span className="block text-[10px] text-gray-400">{a.memberName} ({a.memberCode}) · Loan #{a.loanId}</span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -284,6 +276,13 @@ export default function LoanUpdate() {
                 <input type="number" className="input-field" value={pendingForm.amount}
                   onChange={(e) => setPendingForm((f) => ({ ...f, amount: e.target.value }))} required min={0} step="0.01" />
               </div>
+              {Number(pendingForm.amount) >= 0 && pendingForm.amount !== '' && selectedLoan.emiAmount > 0 && (
+                <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700 rounded-lg px-3 py-2">
+                  {Number(pendingForm.amount) === 0
+                    ? 'No EMIs will remain - the loan will be closed.'
+                    : `At ₹${selectedLoan.emiAmount.toLocaleString('en-IN')} per EMI: ${Math.ceil(Number(pendingForm.amount) / selectedLoan.emiAmount - 1e-9)} EMI(s) remaining, the last one ₹${(Math.round((Number(pendingForm.amount) - selectedLoan.emiAmount * (Math.ceil(Number(pendingForm.amount) / selectedLoan.emiAmount - 1e-9) - 1)) * 100) / 100).toLocaleString('en-IN')}. Paid EMIs are not changed.`}
+                </p>
+              )}
               <div>
                 <label className="label-text">Reason (optional)</label>
                 <textarea className="input-field" rows={2} value={pendingForm.reason}
@@ -314,48 +313,6 @@ export default function LoanUpdate() {
               <button onClick={() => setShowCloseModal(false)} className="btn-secondary">Cancel</button>
               <button onClick={handleCloseLoan} disabled={saving} className="btn-danger px-4 py-2">{saving ? 'Closing...' : 'Close Loan'}</button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Pay EMI modal */}
-      {payTarget && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-sm p-5">
-            <h2 className="font-semibold text-gray-800 dark:text-white mb-4">Pay Installment #{payTarget.installmentNumber}</h2>
-            <form onSubmit={handlePayEmi} className="space-y-4">
-              <div>
-                <label className="label-text">Amount (₹)</label>
-                <input type="number" className="input-field" value={payForm.amount}
-                  onChange={(e) => setPayForm((f) => ({ ...f, amount: e.target.value }))} required min={1} step="0.01" />
-              </div>
-              <div>
-                <label className="label-text">Payment Date</label>
-                <input type="date" className="input-field" value={payForm.paymentDate}
-                  onChange={(e) => setPayForm((f) => ({ ...f, paymentDate: e.target.value }))} required />
-              </div>
-              <div>
-                <label className="label-text">Payment Mode</label>
-                <select className="input-field" value={payForm.paymentMode}
-                  onChange={(e) => setPayForm((f) => ({ ...f, paymentMode: e.target.value }))}>
-                  <option value="CASH">Cash</option>
-                  <option value="UPI">UPI</option>
-                  <option value="BANK">Bank Transfer</option>
-                </select>
-              </div>
-              {payForm.paymentMode !== 'CASH' && (
-                <div>
-                  <label className="label-text">Transaction / Reference Number</label>
-                  <input className="input-field" value={payForm.transactionReference}
-                    onChange={(e) => setPayForm((f) => ({ ...f, transactionReference: e.target.value }))}
-                    placeholder={payForm.paymentMode === 'UPI' ? 'e.g. UPI transaction ID' : 'e.g. Bank UTR / reference number'} />
-                </div>
-              )}
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setPayTarget(null)} className="btn-secondary">Cancel</button>
-                <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Saving...' : 'Confirm Payment'}</button>
-              </div>
-            </form>
           </div>
         </div>
       )}

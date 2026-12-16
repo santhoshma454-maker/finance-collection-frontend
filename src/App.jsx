@@ -10,11 +10,17 @@ import Members from './pages/Members';
 import Payments from './pages/Payments';
 import Loans from './pages/Loans';
 import Reports from './pages/Reports';
+import SpecialLoans from './pages/SpecialLoans';
 import LoanUpdate from './pages/LoanUpdate';
 import ExistingLoanMember from './pages/ExistingLoanMember';
 import PaymentCollection from './pages/PaymentCollection';
 import MemberSummary from './pages/MemberSummary';
 import ReceiptHistory from './pages/ReceiptHistory';
+import SelectOrganization from './pages/SelectOrganization';
+import Organizations from './pages/Organizations';
+import OrganizationSettings from './pages/OrganizationSettings';
+import Users from './pages/Users';
+import SuperDashboard from './pages/SuperDashboard';
 
 function AppRoutes() {
   const { user } = useAuth();
@@ -24,7 +30,7 @@ function AppRoutes() {
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
 
       <Route path="/dashboard" element={
-        <ProtectedRoute>
+        <ProtectedRoute allowStaff>
           <DashboardLayout><Dashboard /></DashboardLayout>
         </ProtectedRoute>
       } />
@@ -44,6 +50,12 @@ function AppRoutes() {
       <Route path="/loans" element={
         <ProtectedRoute>
           <DashboardLayout><Loans /></DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/special-loans" element={
+        <ProtectedRoute>
+          <DashboardLayout><SpecialLoans /></DashboardLayout>
         </ProtectedRoute>
       } />
 
@@ -81,8 +93,34 @@ function AppRoutes() {
       } />
 
       <Route path="/reports" element={
-        <ProtectedRoute>
+        <ProtectedRoute allowStaff>
           <DashboardLayout><Reports /></DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/select-organization" element={<SelectOrganization />} />
+
+      <Route path="/organizations" element={
+        <ProtectedRoute requireOrg={false} superAdmin>
+          <DashboardLayout><Organizations /></DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/super-dashboard" element={
+        <ProtectedRoute requireOrg={false} superAdmin>
+          <DashboardLayout><SuperDashboard /></DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/organization-settings" element={
+        <ProtectedRoute orgAdmin>
+          <DashboardLayout><OrganizationSettings /></DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/users" element={
+        <ProtectedRoute orgAdmin>
+          <DashboardLayout><Users /></DashboardLayout>
         </ProtectedRoute>
       } />
 

@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import OrganizationSwitcher from './OrganizationSwitcher';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import LanguageSwitcher from '../../i18n/LanguageSwitcher';
 import { getMembers } from '../../api/memberApi';
 import { getNotifications } from '../../api/notificationApi';
 
@@ -18,7 +20,7 @@ const severityIcon = {
 };
 
 export default function Topbar({ onMenuClick }) {
-  const { user, logout } = useAuth();
+  const { user, logout, organization, isStaff } = useAuth();
   const { dark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -29,8 +31,9 @@ export default function Topbar({ onMenuClick }) {
   const [showAlerts, setShowAlerts] = useState(false);
 
   const loadAlerts = useCallback(() => {
+    if (!organization || isStaff) { setAlerts([]); return; } // Staff has no access to notifications
     getNotifications().then(setAlerts).catch(() => {});
-  }, []);
+  }, [organization, isStaff]);
 
   useEffect(() => {
     loadAlerts();
@@ -41,7 +44,7 @@ export default function Topbar({ onMenuClick }) {
   const handleSearch = async (e) => {
     const value = e.target.value;
     setQuery(value);
-    if (value.trim().length < 2) {
+    if (!organization || isStaff || value.trim().length < 2) {
       setResults([]);
       setShowResults(false);
       return;
@@ -73,6 +76,7 @@ export default function Topbar({ onMenuClick }) {
           <span className="material-icons">menu</span>
         </button>
 
+        {isStaff ? <div className="flex-1" /> : (
         <div className="relative flex-1 max-w-md">
           <span className="material-icons absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg">search</span>
           <input
@@ -98,9 +102,12 @@ export default function Topbar({ onMenuClick }) {
             </div>
           )}
         </div>
+        )}
       </div>
 
       <div className="flex items-center gap-3">
+        <OrganizationSwitcher />
+        {!isStaff && (
         <div className="relative">
           <button
             onClick={() => setShowAlerts((s) => !s)}
@@ -142,6 +149,9 @@ export default function Topbar({ onMenuClick }) {
             </>
           )}
         </div>
+        )}
+
+        <LanguageSwitcher />
 
         <button
           onClick={toggleTheme}

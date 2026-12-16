@@ -10,6 +10,21 @@ body {
   font-family: 'Inter', system-ui, sans-serif;
 }
 
+/* Telugu mode: Noto Sans Telugu (bundled with the app via @fontsource, works offline) for ALL text -
+   the page, forms, tables, charts, modals and printed receipts. Icons keep the Material Icons font. */
+html.lang-te body,
+html.lang-te input,
+html.lang-te select,
+html.lang-te textarea,
+html.lang-te button,
+html.lang-te svg text {
+  font-family: 'Noto Sans Telugu', 'Inter', system-ui, sans-serif;
+}
+html.lang-te .material-icons {
+  font-family: 'Material Icons';
+}
+html.lang-te body { line-height: 1.6; } /* Telugu glyphs are taller; avoids clipped matras */
+
 @layer components {
   .card {
     @apply bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5;
@@ -40,6 +55,9 @@ body {
   }
   .badge-paid {
     @apply bg-brand-green-100 text-brand-green-700 text-xs font-semibold px-2 py-1 rounded-full;
+  }
+  .badge-overdue {
+    @apply bg-red-100 text-red-700 text-xs font-semibold px-2 py-1 rounded-full;
   }
   .badge-pending {
     @apply bg-amber-100 text-amber-700 text-xs font-semibold px-2 py-1 rounded-full;
@@ -73,6 +91,22 @@ body {
   @page {
     size: A4;
     margin: 12mm;
+  }
+}
+
+/* Hidden receipt host used for Telugu receipt printing (browser-rendered so Telugu shapes correctly) */
+.receipt-offscreen {
+  position: fixed;
+  left: -99999px;
+  top: 0;
+  width: 210mm;
+}
+@media print {
+  body.printing-receipt .receipt-print-area.receipt-offscreen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
   }
 }
 

@@ -96,16 +96,24 @@ export default function Dashboard() {
         <StatCard icon="how_to_reg" label="Active Members" value={stats.activeMembers} color="green" />
         <StatCard icon="task_alt" label="Paid This Month" value={stats.membersPaidThisMonth} color="green" />
         <StatCard icon="pending_actions" label="Pending Payment" value={stats.membersPendingPayment} color="amber" />
-        <StatCard icon="payments" label="Collection This Month" value={stats.totalCollectionThisMonth.toLocaleString('en-IN')} color="blue" suffix="₹" />
-        <StatCard icon="account_balance_wallet" label="Available Balance" value={stats.totalAvailableBalance.toLocaleString('en-IN')} color="green" suffix="₹" />
-        <StatCard icon="account_balance" label="Loan Outstanding" value={stats.totalLoanOutstanding.toLocaleString('en-IN')} color="purple" suffix="₹" />
+        <StatCard icon="payments" label="Contributions Collected This Month" value={stats.totalCollectionThisMonth.toLocaleString('en-IN')} color="blue" suffix="₹" />
+        <StatCard icon="savings" label="Total Monthly Contributions Collected" value={stats.totalContributionsCollected.toLocaleString('en-IN')} color="green" suffix="₹" />
+        <StatCard icon="hourglass_empty" label="Total Contributions Pending" value={stats.totalContributionsPending.toLocaleString('en-IN')} color="amber" suffix="₹" />
+        <StatCard icon="paid" label="Total Loan EMI Collected" value={stats.totalLoanEmiCollected.toLocaleString('en-IN')} color="purple" suffix="₹" />
+        <StatCard icon="account_balance" label="Total Loan Outstanding" value={stats.totalLoanOutstanding.toLocaleString('en-IN')} color="purple" suffix="₹" />
         <StatCard icon="request_quote" label="EMI Received This Month" value={stats.totalEmiReceivedThisMonth.toLocaleString('en-IN')} color="purple" suffix="₹" />
         <StatCard icon="trending_up" label="Interest Earned This Month" value={stats.interestEarnedThisMonth.toLocaleString('en-IN')} color="green" suffix="₹" />
         <StatCard icon="account_balance" label="Active Loans" value={stats.activeLoans} color="blue" />
         <StatCard icon="gavel" label="Total Penalty Collected" value={stats.totalPenaltyCollectedThisMonth.toLocaleString('en-IN')} color="red" suffix="₹" />
         <StatCard icon="event_busy" label="Members with Pending EMI" value={stats.membersWithPendingEmi} color="amber" />
         <StatCard icon="hourglass_empty" label="Pending Monthly Contributions" value={stats.membersWithPendingContribution} color="amber" />
-        <StatCard icon="warning" label="Total Outstanding Amount" value={stats.totalOutstandingAmount.toLocaleString('en-IN')} color="red" suffix="₹" />
+        {/* Special Loans - tracked separately from regular loans */}
+        <StatCard icon="star" label="Total Special Loans Disbursed" value={(stats.totalSpecialLoansDisbursed ?? 0)} color="purple" />
+        <StatCard icon="request_quote" label="Total Special Loan Amount" value={(stats.totalSpecialLoanAmount ?? 0).toLocaleString('en-IN')} color="purple" suffix="₹" />
+        <StatCard icon="paid" label="Special Loan Amount Collected" value={(stats.specialLoanAmountCollected ?? 0).toLocaleString('en-IN')} color="green" suffix="₹" />
+        <StatCard icon="account_balance" label="Special Loan Outstanding" value={(stats.specialLoanOutstanding ?? 0).toLocaleString('en-IN')} color="amber" suffix="₹" />
+        <StatCard icon="task_alt" label="Active Special Loans" value={(stats.activeSpecialLoans ?? 0)} color="blue" />
+        <StatCard icon="event_busy" label="Pending Special Loan Installments" value={(stats.pendingSpecialLoanInstallments ?? 0)} color="red" />
       </div>
 
       {/* Charts */}
@@ -195,7 +203,7 @@ export default function Dashboard() {
         </div>
 
         <div className="card lg:col-span-2">
-          <h3 className="font-semibold text-gray-700 dark:text-white mb-4">Monthly Cash Flow</h3>
+          <h3 className="font-semibold text-gray-700 dark:text-white mb-4">Monthly Collections (Contributions vs Loan EMI)</h3>
           <ResponsiveContainer width="100%" height={260}>
             <ComposedChart data={cashFlow}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -203,8 +211,9 @@ export default function Dashboard() {
               <YAxis tick={{ fontSize: 12 }} />
               <Tooltip formatter={(v) => `₹${Number(v).toLocaleString('en-IN')}`} />
               <Legend />
-              <Area type="monotone" dataKey="inflow" name="Inflow" fill="#d1fae5" stroke="#059669" />
-              <Area type="monotone" dataKey="outflow" name="Outflow" fill="#fee2e2" stroke="#ef4444" />
+              <Area type="monotone" dataKey="contributions" name="Contributions Collected" fill="#d1fae5" stroke="#059669" />
+              <Area type="monotone" dataKey="emiCollected" name="Loan EMI Collected" fill="#ede9fe" stroke="#7c3aed" />
+              <Area type="monotone" dataKey="loansDisbursed" name="Loans Disbursed" fill="#fee2e2" stroke="#ef4444" />
             </ComposedChart>
           </ResponsiveContainer>
         </div>

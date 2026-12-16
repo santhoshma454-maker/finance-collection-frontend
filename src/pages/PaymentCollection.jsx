@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import MemberSearchBar from '../components/common/MemberSearchBar';
 import PaymentSuccessDialog from '../components/common/PaymentSuccessDialog';
-import { getMemberSummary } from '../api/memberApi';
-import { getEmiSchedule } from '../api/loanApi';
-import { collect } from '../api/collectionApi';
+import { collect, getCollectionDues } from '../api/collectionApi';
 
 function currentMonthStr() {
   const d = new Date();
@@ -12,8 +10,7 @@ function currentMonthStr() {
 
 export default function PaymentCollection() {
   const [member, setMember] = useState(null);
-  const [summary, setSummary] = useState(null);
-  const [activeLoan, setActiveLoan] = useState(null);
+  const [summary, setSummary] = useState(null); // latest dues for the member (from /collections/dues)
   const [nextEmi, setNextEmi] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -60,21 +57,29 @@ export default function PaymentCollection() {
   const refreshMemberData = async (m) => {
     setLoading(true);
     try {
-      const data = await getMemberSummary(m.id);
+      // One call: member, contribution, loan/EMI, penalty and other-charge dues straight from the database
+      const data = await getCollectionDues(m.id);
       setSummary(data);
-      setContributionAmount(data.monthlyAmount);
 
-      const loan = data.loans.find((l) => l.status === 'ACTIVE');
-      setActiveLoan(loan || null);
-      if (loan) {
-        const schedule = await getEmiSchedule(loan.id);
-        const pending = schedule.find((e) => e.status !== 'PAID');
-        setNextEmi(pending || null);
-        setEmiAmount(pending ? pending.amount : 0);
+      // Pre-select the components that are actually due so they can be collected together
+      setContributionAmount(data.contributionPaidStatus ? data.monthlyAmount : data.contributionDue);
+      setCollectContribution(!data.contributionPaidStatus && data.contributionDue > 0);
+
+      if (data.nextEmiId) {
+        setNextEmi({
+          id: data.nextEmiId,
+          installmentNumber: data.nextEmiNumber,
+          dueDate: data.nextEmiDueDate,
+          amount: data.emiAmount,
+        });
+        setEmiAmount(data.emiAmount);
+        setCollectEmi(!!data.emiDueThisPeriod);
       } else {
         setNextEmi(null);
         setEmiAmount(0);
+        setCollectEmi(false);
       }
+      setOtherCharges(data.otherChargesDue > 0 ? data.otherChargesDue : '');
     } catch {
       setError('Failed to load member details.');
     } finally {
@@ -87,6 +92,10 @@ export default function PaymentCollection() {
   const penaltyToCollect = Number(penaltyAmount) || 0;
   const otherChargesToCollect = Number(otherCharges) || 0;
   const totalAmountCollected = contributionToCollect + emiToCollect + penaltyToCollect + otherChargesToCollect;
+  const inr = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN')}`;
+  // Balance still due after the components ticked below are collected
+  const remainingAfterPayment = summary ? Math.max(0, summary.totalAmountDue - totalAmountCollected) : 0;
+  const excessCollected = summary ? Math.max(0, totalAmountCollected - summary.totalAmountDue) : 0;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -127,7 +136,6 @@ export default function PaymentCollection() {
     setSuccessResult(null);
     setMember(null);
     setSummary(null);
-    setActiveLoan(null);
     setNextEmi(null);
     setError('');
     resetForm();
@@ -165,34 +173,64 @@ export default function PaymentCollection() {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
               <div>
                 <p className="text-gray-400 text-xs">Monthly Contribution</p>
-                <p className="font-medium text-gray-800 dark:text-white">₹{summary.monthlyAmount.toLocaleString('en-IN')}</p>
+                <p className="font-medium text-gray-800 dark:text-white">{inr(summary.monthlyAmount)}</p>
+              </div>
+              <div>
+                <p className="text-gray-400 text-xs">Contribution Due ({summary.billingMonth})</p>
+                <p className="font-medium text-gray-800 dark:text-white">{inr(summary.contributionDue)}</p>
+              </div>
+              <div>
+                <p className="text-gray-400 text-xs">Contribution Paid</p>
+                <p className="font-medium text-gray-800 dark:text-white">{inr(summary.contributionPaid)}</p>
               </div>
               <div>
                 <p className="text-gray-400 text-xs">This Month's Status</p>
-                <span className={summary.currentMonthPaid ? 'badge-paid' : 'badge-pending'}>
-                  {summary.currentMonthPaid ? 'Paid' : 'Pending'}
+                <span className={summary.contributionPaidStatus ? 'badge-paid' : 'badge-pending'}>
+                  {summary.contributionPaidStatus ? 'Paid' : 'Pending'}
                 </span>
               </div>
               <div>
+                <p className="text-gray-400 text-xs">Previous Outstanding Amount</p>
+                <p className="font-medium text-red-600">{inr(summary.previousOutstanding)}</p>
+              </div>
+              <div>
                 <p className="text-gray-400 text-xs">Total Penalty Collected</p>
-                <p className="font-medium text-gray-800 dark:text-white">₹{summary.totalPenaltyAmount.toLocaleString('en-IN')}</p>
+                <p className="font-medium text-gray-800 dark:text-white">{inr(summary.totalPenaltyCollected)}</p>
               </div>
 
-              {activeLoan ? (
+              {summary.hasActiveLoan ? (
                 <>
                   <div>
-                    <p className="text-gray-400 text-xs">Total Loan Amount</p>
-                    <p className="font-medium text-gray-800 dark:text-white">₹{activeLoan.loanAmount.toLocaleString('en-IN')}</p>
+                    <p className="text-gray-400 text-xs">Active Loan Amount</p>
+                    <p className="font-medium text-gray-800 dark:text-white">{inr(summary.loanAmount)}</p>
                   </div>
                   <div>
-                    <p className="text-gray-400 text-xs">Pending Loan Amount</p>
-                    <p className="font-medium text-amber-600">₹{activeLoan.remainingBalance.toLocaleString('en-IN')}</p>
-                  </div>
-                  <div>
-                    <p className="text-gray-400 text-xs">Current EMI Amount</p>
+                    <p className="text-gray-400 text-xs">EMI Amount</p>
                     <p className="font-medium text-gray-800 dark:text-white">
-                      {nextEmi ? `₹${nextEmi.amount.toLocaleString('en-IN')} (due ${nextEmi.dueDate})` : 'No EMI due'}
+                      {summary.nextEmiId ? `${inr(summary.emiAmount)} (due ${summary.nextEmiDueDate})` : 'No EMI due'}
                     </p>
+                  </div>
+                  <div>
+                    <p className="text-gray-400 text-xs">Interest in EMI (per month)</p>
+                    <p className="font-medium text-gray-800 dark:text-white">{inr(summary.monthlyInterestAmount)}</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-400 text-xs">Total Installments</p>
+                    <p className="font-medium text-gray-800 dark:text-white">{summary.totalInstallments}</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-400 text-xs">Paid / Remaining Installments</p>
+                    <p className="font-medium text-gray-800 dark:text-white">{summary.paidInstallments} / {summary.remainingInstallments}</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-400 text-xs">Remaining Loan Balance</p>
+                    <p className="font-medium text-amber-600">{inr(summary.remainingLoanBalance)}</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-400 text-xs">Loan Payment Status</p>
+                    <span className={summary.loanPaymentStatus === 'OVERDUE' ? 'badge-overdue' : summary.loanPaymentStatus === 'PENDING' ? 'badge-pending' : 'badge-paid'}>
+                      {{ OVERDUE: 'Overdue', PENDING: 'Due this month', UP_TO_DATE: 'Up to date', COMPLETED: 'Completed' }[summary.loanPaymentStatus] || summary.loanPaymentStatus}
+                    </span>
                   </div>
                 </>
               ) : (
@@ -201,15 +239,23 @@ export default function PaymentCollection() {
                   <p className="font-medium text-gray-500">None</p>
                 </div>
               )}
+            </div>
 
-              <div>
-                <p className="text-gray-400 text-xs">Previous Outstanding Amount</p>
-                <p className="font-medium text-red-600">₹{summary.totalOutstanding.toLocaleString('en-IN')}</p>
+            {/* Payment breakdown - same figures the server uses for Total Amount Due */}
+            <div className="mt-4 bg-gray-50 dark:bg-gray-700/40 rounded-lg p-4 space-y-1 text-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1">Payment Breakdown ({summary.billingMonth})</p>
+              <div className="flex justify-between"><span className="text-gray-500">Monthly Contribution</span><span>{inr(summary.contributionDue)}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">EMI (principal)</span><span>{inr(summary.emiPrincipalDue)}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">Interest</span><span>{inr(summary.interestDue)}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">Previous Outstanding</span><span>{inr(summary.previousOutstanding)}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">Penalty</span><span>{inr(summary.penaltyDue)}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">Other Charges</span><span>{inr(summary.otherChargesDue)}</span></div>
+              <div className="flex justify-between font-semibold text-red-600 pt-1 border-t border-gray-200 dark:border-gray-600">
+                <span>Total Amount Due</span><span>{inr(summary.totalAmountDue)}</span>
               </div>
-              <div className="col-span-2 sm:col-span-2">
-                <p className="text-gray-400 text-xs">Total Amount Due</p>
-                <p className="font-medium text-red-600">₹{summary.totalOutstanding.toLocaleString('en-IN')}</p>
-              </div>
+              {summary.hasActiveLoan && !summary.emiDueThisPeriod && summary.nextEmiId && (
+                <p className="text-[11px] text-gray-400">Next EMI is due on {summary.nextEmiDueDate}, so it is not part of this period's due (it can still be paid in advance below).</p>
+              )}
             </div>
           </div>
 
@@ -218,11 +264,11 @@ export default function PaymentCollection() {
             <h3 className="font-semibold text-gray-700 dark:text-white">Collect Payment</h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className={summary.currentMonthPaid ? 'opacity-50' : ''}>
+              <div className={summary.contributionPaidStatus ? 'opacity-50' : ''}>
                 <label className="flex items-center gap-2 mb-1">
-                  <input type="checkbox" disabled={summary.currentMonthPaid} checked={collectContribution}
+                  <input type="checkbox" disabled={summary.contributionPaidStatus} checked={collectContribution}
                     onChange={(e) => setCollectContribution(e.target.checked)} />
-                  <span className="label-text mb-0">Monthly Contribution (₹) {summary.currentMonthPaid && '- already paid'}</span>
+                  <span className="label-text mb-0">Monthly Contribution (₹) {summary.contributionPaidStatus && '- already paid'}</span>
                 </label>
                 <input type="number" className="input-field" value={contributionAmount}
                   disabled={!collectContribution} onChange={(e) => setContributionAmount(e.target.value)} min={0} step="0.01" />
@@ -279,6 +325,7 @@ export default function PaymentCollection() {
                   <option value="CASH">Cash</option>
                   <option value="UPI">UPI</option>
                   <option value="BANK">Bank Transfer</option>
+                  <option value="OTHER">Other</option>
                 </select>
               </div>
               {paymentMode !== 'CASH' && (
@@ -298,6 +345,15 @@ export default function PaymentCollection() {
               <div className="flex justify-between font-semibold text-brand-blue-700 pt-1 border-t border-brand-blue-100 dark:border-brand-blue-900/30">
                 <span>Total Amount Collected</span><span>₹{totalAmountCollected.toLocaleString('en-IN')}</span>
               </div>
+              <div className="flex justify-between text-gray-500">
+                <span>Total Amount Due</span><span>{inr(summary.totalAmountDue)}</span>
+              </div>
+              <div className={`flex justify-between font-medium ${remainingAfterPayment > 0 ? 'text-amber-600' : 'text-green-600'}`}>
+                <span>Remaining Due After This Payment</span><span>{inr(remainingAfterPayment)}</span>
+              </div>
+              {excessCollected > 0 && (
+                <p className="text-[11px] text-gray-400">Collecting {inr(excessCollected)} more than the current due (e.g. an advance EMI or extra charges).</p>
+              )}
             </div>
 
             <button type="submit" disabled={saving || totalAmountCollected <= 0} className="btn-primary w-full">

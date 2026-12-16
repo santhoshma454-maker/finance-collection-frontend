@@ -79,50 +79,85 @@ export default function MemberSummary() {
                   <span className={summary.status === 'ACTIVE' ? 'badge-active' : 'badge-inactive'}>{summary.status}</span>
                 </div>
               </div>
-              <div className="text-right">
-                <p className="text-xs text-gray-400">Total Outstanding</p>
-                <p className="text-xl font-bold text-red-600">₹{summary.totalOutstanding.toLocaleString('en-IN')}</p>
+            </div>
+          </div>
+
+          {/* A. Monthly contribution summary - savings only */}
+          <div>
+            <h3 className="font-semibold text-gray-700 dark:text-white mb-2 flex items-center gap-2">
+              <span className="material-icons text-brand-green-600 text-lg">savings</span> Monthly Contribution Summary
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+              <div className="card">
+                <p className="text-xs text-gray-400">Monthly Contribution Amount</p>
+                <p className="text-lg font-bold text-gray-800 dark:text-white">₹{summary.monthlyAmount.toLocaleString('en-IN')}</p>
+                <span className={summary.currentMonthPaid ? 'badge-paid' : 'badge-pending'}>
+                  {summary.currentMonthPaid ? 'Paid' : 'Pending'} ({summary.currentMonth})
+                </span>
+              </div>
+              <div className="card">
+                <p className="text-xs text-gray-400">Total Contributions Paid</p>
+                <p className="text-lg font-bold text-brand-green-600">₹{summary.totalContributionsPaid.toLocaleString('en-IN')}</p>
+              </div>
+              <div className="card">
+                <p className="text-xs text-gray-400">Pending Contributions</p>
+                <p className="text-lg font-bold text-amber-600">₹{summary.pendingContributionAmount.toLocaleString('en-IN')}</p>
+              </div>
+              <div className="card">
+                <p className="text-xs text-gray-400">Last Contribution Payment</p>
+                <p className="text-lg font-bold text-gray-800 dark:text-white">{summary.lastPaymentDate || '-'}</p>
+              </div>
+              <div className="card">
+                <p className="text-xs text-gray-400">Next Contribution Due</p>
+                <p className="text-lg font-bold text-gray-800 dark:text-white">{summary.nextContributionDueDate}</p>
               </div>
             </div>
           </div>
 
-          {/* Key figures */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            <div className="card">
-              <p className="text-xs text-gray-400">Monthly Contribution</p>
-              <p className="text-lg font-bold text-gray-800 dark:text-white">₹{summary.monthlyAmount.toLocaleString('en-IN')}</p>
-              <span className={summary.currentMonthPaid ? 'badge-paid' : 'badge-pending'}>
-                {summary.currentMonthPaid ? 'Paid' : 'Pending'} ({summary.currentMonth})
-              </span>
+          {/* B. Loan summary - loan and EMI only; contributions never enter these figures */}
+          <div>
+            <h3 className="font-semibold text-gray-700 dark:text-white mb-2 flex items-center gap-2">
+              <span className="material-icons text-brand-blue-600 text-lg">account_balance</span> Loan Summary
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              <div className="card">
+                <p className="text-xs text-gray-400">Total Loan Amount</p>
+                <p className="text-lg font-bold text-gray-800 dark:text-white">₹{summary.totalLoanAmount.toLocaleString('en-IN')}</p>
+              </div>
+              <div className="card">
+                <p className="text-xs text-gray-400">Total Payable Amount</p>
+                <p className="text-lg font-bold text-gray-800 dark:text-white">₹{summary.totalPayableAmount.toLocaleString('en-IN')}</p>
+              </div>
+              <div className="card">
+                <p className="text-xs text-gray-400">Total EMI Amount</p>
+                <p className="text-lg font-bold text-gray-800 dark:text-white">₹{summary.totalEmiAmount.toLocaleString('en-IN')}</p>
+              </div>
+              <div className="card">
+                <p className="text-xs text-gray-400">Total Loan Amount Paid</p>
+                <p className="text-lg font-bold text-brand-green-600">₹{summary.totalLoanAmountPaid.toLocaleString('en-IN')}</p>
+              </div>
+              <div className="card">
+                <p className="text-xs text-gray-400">Pending Loan Amount</p>
+                <p className="text-lg font-bold text-amber-600">₹{summary.totalPendingLoanAmount.toLocaleString('en-IN')}</p>
+              </div>
+              <div className="card">
+                <p className="text-xs text-gray-400">EMI Installments Paid</p>
+                <p className="text-lg font-bold text-gray-800 dark:text-white">{summary.emiInstallmentsPaid}</p>
+              </div>
+              <div className="card">
+                <p className="text-xs text-gray-400">Remaining EMI Installments</p>
+                <p className="text-lg font-bold text-gray-800 dark:text-white">{summary.remainingEmiInstallments}</p>
+              </div>
+              <div className="card">
+                <p className="text-xs text-gray-400">Next EMI Due Date</p>
+                <p className="text-lg font-bold text-gray-800 dark:text-white">{summary.nextEmiDueDate || '-'}</p>
+              </div>
             </div>
-            <div className="card">
-              <p className="text-xs text-gray-400">Total Contributions Paid</p>
-              <p className="text-lg font-bold text-brand-green-600">₹{summary.totalContributionsPaid.toLocaleString('en-IN')}</p>
-            </div>
-            <div className="card">
-              <p className="text-xs text-gray-400">Total Loan Amount</p>
-              <p className="text-lg font-bold text-gray-800 dark:text-white">₹{summary.totalLoanAmount.toLocaleString('en-IN')}</p>
-            </div>
-            <div className="card">
-              <p className="text-xs text-gray-400">Pending Loan Amount</p>
-              <p className="text-lg font-bold text-amber-600">₹{summary.totalPendingLoanAmount.toLocaleString('en-IN')}</p>
-            </div>
-            <div className="card">
-              <p className="text-xs text-gray-400">Total Penalty Amount</p>
-              <p className="text-lg font-bold text-red-600">₹{summary.totalPenaltyAmount.toLocaleString('en-IN')}</p>
-            </div>
-            <div className="card">
-              <p className="text-xs text-gray-400">Last Payment Date</p>
-              <p className="text-lg font-bold text-gray-800 dark:text-white">{summary.lastPaymentDate || '-'}</p>
-            </div>
-            <div className="card">
-              <p className="text-xs text-gray-400">Next Contribution Due</p>
-              <p className="text-lg font-bold text-gray-800 dark:text-white">{summary.nextContributionDueDate}</p>
-            </div>
-            <div className="card">
-              <p className="text-xs text-gray-400">Next EMI Due</p>
-              <p className="text-lg font-bold text-gray-800 dark:text-white">{summary.nextEmiDueDate || '-'}</p>
-            </div>
+          </div>
+
+          <div className="card flex items-center justify-between">
+            <p className="text-xs text-gray-400">Total Penalty Amount (separate from contributions and loan EMI)</p>
+            <p className="text-lg font-bold text-red-600">₹{summary.totalPenaltyAmount.toLocaleString('en-IN')}</p>
           </div>
 
           {/* Action buttons */}
@@ -141,10 +176,10 @@ export default function MemberSummary() {
                 <span className="material-icons text-lg">gavel</span> Add Penalty
               </button>
               <button onClick={() => setShowPayments((s) => !s)} className="btn-secondary flex items-center gap-2 text-sm">
-                <span className="material-icons text-lg">receipt_long</span> {showPayments ? 'Hide' : 'View'} Payment History
+                <span className="material-icons text-lg">receipt_long</span> {showPayments ? 'Hide' : 'View'} Contribution History
               </button>
               <button onClick={() => setShowLoans((s) => !s)} className="btn-secondary flex items-center gap-2 text-sm">
-                <span className="material-icons text-lg">account_balance</span> {showLoans ? 'Hide' : 'View'} Loan History
+                <span className="material-icons text-lg">account_balance</span> {showLoans ? 'Hide' : 'View'} Loan Repayment History
               </button>
               <button onClick={() => downloadMemberStatement(summary.memberId, 'pdf')} className="btn-secondary flex items-center gap-2 text-sm">
                 <span className="material-icons text-lg">picture_as_pdf</span> Statement (PDF)
@@ -167,7 +202,7 @@ export default function MemberSummary() {
           {/* Payment history */}
           {showPayments && (
             <div className="card">
-              <h3 className="font-semibold text-gray-700 dark:text-white mb-3">Payment History</h3>
+              <h3 className="font-semibold text-gray-700 dark:text-white mb-3">Contribution Payment History</h3>
               {summary.paymentHistory.length === 0 ? (
                 <p className="text-sm text-gray-400">No contributions recorded yet.</p>
               ) : (
@@ -196,41 +231,13 @@ export default function MemberSummary() {
                   </table>
                 </div>
               )}
-
-              {summary.penalties.length > 0 && (
-                <>
-                  <h4 className="font-semibold text-gray-700 dark:text-white text-sm mt-5 mb-2">Penalty History</h4>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-300 text-xs">
-                        <tr>
-                          <th className="text-left px-3 py-2">Date</th>
-                          <th className="text-left px-3 py-2">Reason</th>
-                          <th className="text-left px-3 py-2">Amount</th>
-                          <th className="text-left px-3 py-2">Receipt</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {summary.penalties.map((p) => (
-                          <tr key={p.id} className="border-t border-gray-100 dark:border-gray-700">
-                            <td className="px-3 py-2 text-gray-700 dark:text-gray-200">{p.penaltyDate}</td>
-                            <td className="px-3 py-2 text-gray-700 dark:text-gray-200">{p.reason}</td>
-                            <td className="px-3 py-2 text-red-600">₹{p.amount}</td>
-                            <td className="px-3 py-2 text-[10px] text-gray-400 font-mono">{p.receiptNumber}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
             </div>
           )}
 
           {/* Loan + EMI history */}
           {showLoans && (
             <div className="card">
-              <h3 className="font-semibold text-gray-700 dark:text-white mb-3">Loans</h3>
+              <h3 className="font-semibold text-gray-700 dark:text-white mb-3">Loan Repayment History</h3>
               {summary.loans.length === 0 ? (
                 <p className="text-sm text-gray-400">No loans on record.</p>
               ) : (
@@ -514,6 +521,33 @@ function PenaltyModal({ summary, onClose, onDone }) {
               <label className="label-text">Transaction / Reference Number</label>
               <input className="input-field" value={transactionReference} onChange={(e) => setTransactionReference(e.target.value)}
                 placeholder={mode === 'UPI' ? 'e.g. UPI transaction ID' : 'e.g. Bank UTR / reference number'} />
+              {summary.penalties.length > 0 && (
+                <>
+                  <h4 className="font-semibold text-gray-700 dark:text-white text-sm mt-5 mb-2">Penalty History</h4>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-300 text-xs">
+                        <tr>
+                          <th className="text-left px-3 py-2">Date</th>
+                          <th className="text-left px-3 py-2">Reason</th>
+                          <th className="text-left px-3 py-2">Amount</th>
+                          <th className="text-left px-3 py-2">Receipt</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {summary.penalties.map((p) => (
+                          <tr key={p.id} className="border-t border-gray-100 dark:border-gray-700">
+                            <td className="px-3 py-2 text-gray-700 dark:text-gray-200">{p.penaltyDate}</td>
+                            <td className="px-3 py-2 text-gray-700 dark:text-gray-200">{p.reason}</td>
+                            <td className="px-3 py-2 text-red-600">₹{p.amount}</td>
+                            <td className="px-3 py-2 text-[10px] text-gray-400 font-mono">{p.receiptNumber}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
             </div>
           )}
           <div className="flex justify-end gap-3 pt-2">

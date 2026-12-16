@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import MemberSearchBar from '../components/common/MemberSearchBar';
 import ReceiptViewModal, { printReceiptNow } from '../components/common/ReceiptViewModal';
-import { getReceiptHistory, getReceiptView, downloadReceiptByNumber } from '../api/receiptApi';
+import { getReceiptHistory, getReceiptView } from '../api/receiptApi';
+import { downloadReceiptSmart } from '../utils/receiptActions';
 
 const typeBadgeColor = {
   'Payment Collection': 'bg-brand-blue-100 text-brand-blue-700',
@@ -66,7 +67,7 @@ export default function ReceiptHistory() {
   const handleDownload = async (receiptNumber) => {
     setActionBusy(receiptNumber);
     try {
-      await downloadReceiptByNumber(receiptNumber);
+      await downloadReceiptSmart(receiptNumber);
     } catch {
       setError('Could not download that receipt.');
     } finally {

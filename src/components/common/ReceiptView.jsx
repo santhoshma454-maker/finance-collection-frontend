@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { format } from 'date-fns';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { teluguAmountInWords } from '../../i18n/amountWords';
 
 function formatDateTime(iso) {
   if (!iso) return '-';
@@ -32,6 +34,7 @@ function formatAmount(amount) {
  */
 export default function ReceiptView({ data, variant = 'a4' }) {
   const [qrFailed, setQrFailed] = useState(false);
+  const { isTelugu } = useLanguage();
 
   if (!data) return null;
 
@@ -46,6 +49,9 @@ export default function ReceiptView({ data, variant = 'a4' }) {
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${thermal ? 80 : 110}x${thermal ? 80 : 110}&margin=0&data=${qrPayload}`;
 
   const hasLoan = data.hasActiveLoan || data.loanAccountNumber != null;
+  // Contribution receipts carry no loan data; loan receipts carry no savings data
+  const showShare = data.showContributionInfo !== false;
+  const showLoanBlock = data.showLoanInfo !== false;
 
   return (
     <div className={thermal
@@ -101,9 +107,11 @@ export default function ReceiptView({ data, variant = 'a4' }) {
         <Field thermal={thermal} label="Mobile Number" value={data.mobileNumber || '-'} />
       </div>
 
-      <div className={thermal ? 'mb-3' : 'mb-4'}>
-        <Field thermal={thermal} label="Principal / Share Amount (to date)" value={formatAmount(data.principalOrShareAmount)} />
-      </div>
+      {showShare && (
+        <div className={thermal ? 'mb-3' : 'mb-4'}>
+          <Field thermal={thermal} label="Total Contributions (to date)" value={formatAmount(data.principalOrShareAmount)} />
+        </div>
+      )}
 
       {/* Payment details table */}
       <table className={`w-full ${thermal ? 'text-[11px]' : 'text-sm'} mb-2 border-collapse`}>
@@ -129,10 +137,11 @@ export default function ReceiptView({ data, variant = 'a4' }) {
         <p className={thermal ? 'font-bold text-xs' : 'font-bold text-base'}>{formatAmount(data.totalAmount)}</p>
       </div>
       <p className={thermal ? 'text-[9px] italic text-gray-500 mb-3' : 'text-xs italic text-gray-500 mb-6'}>
-        ({data.totalAmountInWords})
+        ({isTelugu ? teluguAmountInWords(data.totalAmount) : data.totalAmountInWords})
       </p>
 
       {/* Loan Information */}
+      {showLoanBlock && (
       <div className={thermal ? 'mb-3 border-t border-dashed border-gray-300 pt-2' : 'mb-6 border-t border-gray-200 pt-4'}>
         <p className={thermal ? 'text-xs font-bold mb-1' : 'font-semibold text-gray-700 mb-3'}>Loan Information</p>
         {hasLoan ? (
@@ -157,6 +166,7 @@ export default function ReceiptView({ data, variant = 'a4' }) {
           <p className={thermal ? 'text-[10px] italic text-gray-500' : 'text-sm italic text-gray-500'}>No Active Loan</p>
         )}
       </div>
+      )}
 
       {/* Payment information */}
       <div className={thermal ? 'space-y-0.5 mb-3 border-t border-dashed border-gray-300 pt-2' : 'grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm mb-8 border-t border-gray-200 pt-4'}>
